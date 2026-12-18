@@ -94,30 +94,29 @@ SCENARIOS = {
 
 
 # ==============================================================================
-# FITUR 3 : FUNGSI ALGORITMA EVALUASI (DOUBLE SCORING)
+# FITUR 3 : MODUL ALGORITMA EVALUASI (DOUBLE SCORING)
 # ==============================================================================
 def evaluate_url_risk(url: str) -> dict:
     """
-    Fungsi untuk membedah string URL dan menghitung skor risiko
-    berdasarkan 3 parameter.
+    Membedah string URL dan menghitung total skor risiko URL (0 - 100).
     """
     clean_url = url.strip()
     parsed = urlparse(clean_url)
     
-    total_score = 0
+    sko = 0
     checks = []
     
     # -------------------------------------------------------------------------
     # PARAMETER 1: Pengecekan Protokol (Bobot: 30 Poin)
     # -------------------------------------------------------------------------
     scheme = parsed.scheme.lower()
-    is_http = (scheme == "http") or clean_url.lower().startswith("http://")
+    pakai_http = (scheme == "http") or clean_url.lower().startswith("http://")
     
-    if is_http:
+    if pakai_http:
         score_proto = 30
         status_proto = True
         desc_proto = (
-            "Protokol HTTP terdeteksi (+30 Poin). Protokol data tidak terenkripsi "
+            "Protokol HTTP terdeteksi (+30 Poin). Transmisi data tidak terenkripsi "
             ", rentan terhadap serangan sniffing dan Man-in-the-Middle."
         )
     else:
@@ -127,7 +126,7 @@ def evaluate_url_risk(url: str) -> dict:
             "Protokol aman HTTPS digunakan (+0 Poin)."
         )
     
-    total_score += score_proto
+    skor_url += score_proto
     checks.append({
         "name": "Pengecekan Protokol Enkripsi",
         "weight": 30,
@@ -143,10 +142,10 @@ def evaluate_url_risk(url: str) -> dict:
     if not hostname and "://" in clean_url:
         hostname = clean_url.split("://")[1].split("/")[0].split(":")[0].lower()
     
-    is_official_campus = hostname.endswith(".ac.id")
-    is_external_spoof = not is_official_campus
+    domain_kampus = hostname.endswith(".ac.id")
+    domain_palsu = not domain_kampus
     
-    if is_external_spoof:
+    if domain_palsu:
         score_domain = 35
         status_domain = True
         desc_domain = (
@@ -160,7 +159,7 @@ def evaluate_url_risk(url: str) -> dict:
             f"Domain terverifikasi '{hostname}' (+0 Poin). Menggunakan domain resmi institusi (.ac.id)."
         )
 
-    total_score += score_domain
+    skor_url += score_domain
     checks.append({
         "name": "Validasi Domain Institusi (.ac.id)",
         "weight": 35,
@@ -174,9 +173,9 @@ def evaluate_url_risk(url: str) -> dict:
     # -------------------------------------------------------------------------
     path = parsed.path.lower()
     # Pengecekan url
-    is_apk = path.endswith(".apk") or clean_url.lower().split("?")[0].endswith(".apk")
+    ada_apk = path.endswith(".apk") or clean_url.lower().split("?")[0].endswith(".apk")
     
-    if is_apk:
+    if ada_apk:
         score_ext = 35
         status_ext = True
         desc_ext = (
@@ -190,7 +189,7 @@ def evaluate_url_risk(url: str) -> dict:
             "Bukan file instalasi .apk (+0 Poin). Tautan mengarah ke halaman web/portal dokumen biasa."
         )
 
-    total_score += score_ext
+    skor_url += score_ext
     checks.append({
         "name": "Deteksi Ekstensi File Berbahaya (.apk)",
         "weight": 35,
@@ -206,7 +205,7 @@ def evaluate_url_risk(url: str) -> dict:
     # - Skor >= 70 : HIGH RISK (Sangat Berbahaya!)
     # - Skor 35 - 69: MEDIUM RISK (Waspada!)
     # - Skor <= 35  : LOW RISK (Aman / Risiko Rendah)
-    if total_score >= 70:
+    if skor_url >= 70:
         category = "HIGH RISK"
         badge = "SANGAT BERBAHAYA!"
         color = Colors.RED
@@ -215,7 +214,7 @@ def evaluate_url_risk(url: str) -> dict:
             "   JANGAN PERNAH mengunduh atau menginstal file .apk dari sumber tak resmi.\n"
             "   Tautan dapat mencuri kredensial, SMS OTP perbankan, atau mengambil alih perangkat."
         )
-    elif total_score >= 35:
+    elif skor_url >= 35:
         category = "MEDIUM RISK"
         badge = "WASPADA / POTENSI ANCAMAN"
         color = Colors.YELLOW
@@ -236,177 +235,177 @@ def evaluate_url_risk(url: str) -> dict:
     return {
         "url": clean_url,
         "hostname": hostname,
-        "total_score": total_score,
+        "total_score": skor_url,
         "max_score": 100,
         "category": category,
         "badge": badge,
         "color": color,
         "checks": checks,
         "guidance": guidance,
-        "is_http": is_http,
-        "is_external_spoof": is_external_spoof,
-        "is_apk": is_apk
+        "is_http": pakai_http,
+        "is_external_spoof": domain_palsu,
+        "is_apk": ada_apk
     }
 
 
-def evaluate_user_quiz(eval_result: dict, user_answers: dict) -> dict:
+def evaluate_user_quiz(data_url: dict, jawaban_user: dict) -> dict:
     """
     Mengevaluasi keakuratan jawaban pengguna terhadap 3 pertanyaan quiz
     Menghasilkan 'Skor Literasi Pengguna'
     """
-    total_awareness_score = 0
-    correct_count = 0
-    questions_data = []
+    skor_literasi = 0
+    jumlah_benar = 0
+    daftar_saol = []
 
     # -------------------------------------------------------------------------
     # SOAL 1: Pengecekan Protokol (Bobot 30 Poin)
     # -------------------------------------------------------------------------
     q1_prompt = "Perhatikan URL tersebut. Apakah protokol yang digunakan sudah terenkripsi dan aman dari sniffing? (Y/T)"
-    q1_fact_encrypted = not eval_result["is_http"]
-    q1_correct_key = "Y" if q1_fact_encrypted else "T"
-    q1_fact_text = "HTTPS (Protokol Terenkripsi)" if q1_fact_encrypted else "HTTP Protokol Tidak Terenkripsi"
+    fakta_https_1 = not data_url["is_http"]
+    kunci_1 = "Y" if fakta_https_1 else "T"
+    fakta_teks_1 = "HTTPS (Protokol Terenkripsi)" if fakta_https_1 else "HTTP Protokol Tidak Terenkripsi"
     
-    q1_user_raw = user_answers.get("q1", "").strip().upper()
-    q1_user_ans = "Y" if q1_user_raw in ["Y", "YA"] else ("T" if q1_user_raw in ["T", "TIDAK"] else q1_user_raw)
-    q1_is_correct = (q1_user_ans == q1_correct_key)
+    jawaban_raw_1 = jawaban_user.get("q1", "").strip().upper()
+    jawaban_1 = "Y" if jawaban_raw_1 in ["Y", "YA"] else ("T" if jawaban_raw_1 in ["T", "TIDAK"] else jawaban_raw_1)
+    is_benar_1 = (jawaban_1 == kunci_1)
     
-    if q1_is_correct:
-        q1_score = 30
-        correct_count += 1
-        q1_feedback = "Analisis Tepat! Anda cermat memverifikasi protokol transmisi data."
-        q1_reprimand = None
+    if is_benar_1:
+        skor_1 = 30
+        jumlah_benar += 1
+        feedback_1 = "Analisis Tepat! Anda cermat memverifikasi protokol transmisi data."
+        teguran_1 = None
     else:
-        q1_score = 0
-        if q1_user_ans == "Y" and not q1_fact_encrypted:
-            q1_reprimand = (
+        skor_1 = 0
+        if jawaban_1 == "Y" and not fakta_https_1:
+            teguran_1 = (
                 "❌ TEGURAN PROTOKOL: Anda keliru menganggap tautan ini aman! URL ini menggunakan "
                 "protokol 'http://'. Seluruh data kiriman tidak dienkripsi dan dapat "
                 "disadap oleh siapa pun di jaringan Wi-Fi yang sama!"
             )
         else:
-            q1_reprimand = (
+            teguran_1 = (
                 "⚠️ CATATAN PROTOKOL: Tautan ini sebenarnya telah menggunakan enkripsi 'https://'. "
             )
-        q1_feedback = q1_reprimand
+        feedback_1 = teguran_1
 
-    total_awareness_score += q1_score
-    questions_data.append({
+    skor_literasi += skor_1
+    daftar_saol.append({
         "num": 1,
         "parameter": "Protokol Transmisi (https)",
         "prompt": q1_prompt,
         "weight": 30,
-        "user_answer": q1_user_ans,
-        "correct_key": q1_correct_key,
-        "fact_text": q1_fact_text,
-        "is_correct": q1_is_correct,
-        "score_earned": q1_score,
-        "feedback": q1_feedback,
-        "reprimand": q1_reprimand
+        "user_answer": jawaban_1,
+        "correct_key": kunci_1,
+        "fact_text": fakta_teks_1,
+        "is_correct": is_benar_1,
+        "score_earned": skor_1,
+        "feedback": feedback_1,
+        "reprimand": teguran_1
     })
 
     # -------------------------------------------------------------------------
     # SOAL 2: Validasi Domain (Bobot 35 Poin)
     # -------------------------------------------------------------------------
     q2_prompt = "Apakah domain yang tertera merupakan domain resmi institusi pendidikan (.ac.id) (Y/T)"
-    q2_fact_official = not eval_result["is_external_spoof"]
-    q2_correct_key = "Y" if q2_fact_official else "T"
-    q2_fact_text = f"Domain Resmi Institusi (.ac.id)" if q2_fact_official else f"Domain Tiruan/Eksternal ({eval_result['hostname']})"
+    fakta_resmi_2 = not data_url["is_external_spoof"]
+    kunci_2 = "Y" if fakta_resmi_2 else "T"
+    fakta_teks_2 = f"Domain Resmi Institusi (.ac.id)" if fakta_resmi_2 else f"Domain Tiruan/Eksternal ({data_url['hostname']})"
 
-    q2_user_raw = user_answers.get("q2", "").strip().upper()
-    q2_user_ans = "Y" if q2_user_raw in ["Y", "YA"] else ("T" if q2_user_raw in ["T", "TIDAK"] else q2_user_raw)
-    q2_is_correct = (q2_user_ans == q2_correct_key)
+    jawaban_raw_2 = jawaban_user.get("q2", "").strip().upper()
+    jawaban_2 = "Y" if jawaban_raw_2 in ["Y", "YA"] else ("T" if jawaban_raw_2 in ["T", "TIDAK"] else jawaban_raw_2)
+    is_benar_2 = (jawaban_2 == kunci_2)
 
-    if q2_is_correct:
-        q2_score = 35
-        correct_count += 1
-        q2_feedback = "Analisis Tepat! Anda tidak terkecoh oleh nama domain tiruan."
-        q2_reprimand = None
+    if is_benar_2:
+        skor_2 = 35
+        jumlah_benar += 1
+        feedback_2 = "Analisis Tepat! Anda tidak terkecoh oleh nama domain tiruan."
+        teguran_2 = None
     else:
-        q2_score = 0
-        if q2_user_ans == "Y" and not q2_fact_official:
-            q2_reprimand = (
-                f"❌ TEGURAN DOMAIN: Anda tertipu nama domain tiruan! Domain '{eval_result['hostname']}' "
+        skor_2 = 0
+        if jawaban_2 == "Y" and not fakta_resmi_2:
+            teguran_2 = (
+                f"❌ TEGURAN DOMAIN: Anda tertipu nama domain tiruan! Domain '{data_url['hostname']}' "
                 "menggunakan ekstensi komersial/umum alih-alih domain kampus (.ac.id). "
                 "Pelaku quishing sengaja memalsukan nama domain (Domain Spoofing) agar menyerupai portal kampus!"
             )
         else:
-            q2_reprimand = (
-                f"⚠️ CATATAN DOMAIN: Domain '{eval_result['hostname']}' adalah domain berakhiran '.ac.id' "
-                "yang terdaftar resmi"
+            teguran_2 = (
+                f"⚠️ CATATAN DOMAIN: Domain '{data_url['hostname']}' adalah domain berakhiran '.ac.id' "
+                "yang terdaftar resmi sebagai portal institusi."
             )
-        q2_feedback = q2_reprimand
+        feedback_2 = teguran_2
 
-    total_awareness_score += q2_score
-    questions_data.append({
+    skor_literasi += skor_2-2
+    daftar_saol.append({
         "num": 2,
         "parameter": "Validasi Domain (.ac.id)",
         "prompt": q2_prompt,
         "weight": 35,
-        "user_answer": q2_user_ans,
-        "correct_key": q2_correct_key,
-        "fact_text": q2_fact_text,
-        "is_correct": q2_is_correct,
-        "score_earned": q2_score,
-        "feedback": q2_feedback,
-        "reprimand": q2_reprimand
+        "user_answer": jawaban_2,
+        "correct_key": kunci_2,
+        "fact_text": fakta_teks_2,
+        "is_correct": is_benar_2,
+        "score_earned": skor_2-2,
+        "feedback": feedback_2,
+        "reprimand": teguran_2
     })
 
     # -------------------------------------------------------------------------
     # SOAL 3: Deteksi Ekstensi File (Bobot 35 Poin)
     # -------------------------------------------------------------------------
     q3_prompt = "Apakah URL tersebut mencoba mengunduh file paket aplikasi (.apk) secara langsung? (Y/T)"
-    q3_fact_apk = eval_result["is_apk"]
-    q3_correct_key = "Y" if q3_fact_apk else "T"
-    q3_fact_text = "File Installer Android (.apk)" if q3_fact_apk else "Bukan Berkas .apk (Halaman Web Biasa)"
+    fakta_apk_3 = data_url["is_apk"]
+    kunci_3 = "Y" if fakta_apk_3 else "T"
+    fakta_teks_3 = "File Installer Android (.apk)" if fakta_apk_3 else "Bukan Berkas .apk (Halaman Web Biasa)"
 
-    q3_user_raw = user_answers.get("q3", "").strip().upper()
-    q3_user_ans = "Y" if q3_user_raw in ["Y", "YA"] else ("T" if q3_user_raw in ["T", "TIDAK"] else q3_user_raw)
-    q3_is_correct = (q3_user_ans == q3_correct_key)
+    jawaban_raw_3 = jawaban_user.get("q3", "").strip().upper()
+    jawaban_3 = "Y" if jawaban_raw_3 in ["Y", "YA"] else ("T" if jawaban_raw_3 in ["T", "TIDAK"] else jawaban_raw_3)
+    is_benar_3 = (jawaban_3 == kunci_3)
 
-    if q3_is_correct:
-        q3_score = 35
-        correct_count += 1
-        q3_feedback = "Analisis Tepat! Anda mengenali ada/tidaknya potensi unduhan file berbahaya."
-        q3_reprimand = None
+    if is_benar_3:
+        skor_3 = 35
+        jumlah_benar += 1
+        feedback_3 = "Analisis Tepat! Anda mengenali ada/tidaknya potensi unduhan file berbahaya."
+        teguran_3 = None
     else:
-        q3_score = 0
-        if q3_user_ans == "T" and q3_fact_apk:
-            q3_reprimand = (
+        skor_3 = 0
+        if jawaban_3 == "T" and fakta_apk_3:
+            teguran_3 = (
                 "❌ TEGURAN EKSTENSI: Tautan ini berakhiran '.apk' "
                 "yang otomatis mengunduh installer aplikasi Android ke ponsel Anda. Memasang file .apk "
                 "adalah penyebab nomor 1 pencurian saldo m-banking dan SMS OTP!"
             )
         else:
-            q3_reprimand = (
+            teguran_3 = (
                 "⚠️ CATATAN EKSTENSI: Tautan ini tidak mengunduh berkas .apk, melainkan hanya portal web standar."
             )
-        q3_feedback = q3_reprimand
+        feedback_3 = teguran_3
 
-    total_awareness_score += q3_score
-    questions_data.append({
+    skor_literasi += skor_3
+    daftar_saol.append({
         "num": 3,
         "parameter": "Deteksi Ekstensi File (.apk)",
         "prompt": q3_prompt,
         "weight": 35,
-        "user_answer": q3_user_ans,
-        "correct_key": q3_correct_key,
-        "fact_text": q3_fact_text,
-        "is_correct": q3_is_correct,
-        "score_earned": q3_score,
-        "feedback": q3_feedback,
-        "reprimand": q3_reprimand
+        "user_answer": jawaban_3,
+        "correct_key": kunci_3,
+        "fact_text": fakta_teks_3,
+        "is_correct": is_benar_3,
+        "score_earned": skor_3,
+        "feedback": feedback_3,
+        "reprimand": teguran_3
     })
 
     # Tingkat Kesadaran Pengguna 
-    if total_awareness_score == 100:
+    if skor_literasi == 100:
         user_level = "CYBER DEFENDER"
         level_badge = "SANGAT TELITI & WASPADA"
         level_color = Colors.GREEN
-    elif total_awareness_score >= 65:
+    elif skor_literasi >= 65:
         user_level = "AWARE"
         level_badge = "CUKUP WASPADA (Perlu Sedikit Peningkatan)"
         level_color = Colors.YELLOW
-    elif total_awareness_score >= 30:
+    elif skor_literasi >= 30:
         user_level = "VULNERABLE"
         level_badge = "RENTAN TERHADAP MANIPULASI QUISHING"
         level_color = Colors.RED
@@ -416,20 +415,20 @@ def evaluate_user_quiz(eval_result: dict, user_answers: dict) -> dict:
         level_color = Colors.RED
 
     return {
-        "awareness_score": total_awareness_score,
+        "awareness_score": skor_literasi,
         "max_awareness_score": 100,
-        "correct_count": correct_count,
+        "correct_count": jumlah_benar,
         "total_questions": 3,
         "user_level": user_level,
         "level_badge": level_badge,
         "level_color": level_color,
-        "questions": questions_data
+        "questions": daftar_saol
     }
 
 
-def run_interactive_quiz(url: str, eval_result: dict) -> dict:
+def run_interactive_quiz(url: str, data_url: dict) -> dict:
     """
-    pertanyaan pengguna di terminal, lalu menghitung Skor Literasi Pengguna.
+    Menampilkan pertanyaan pengguna di terminal, lalu mengembalikan Skor Literasi Pengguna.
     """
     print("\n" + "=" * 70)
     print(f"{Colors.BOLD}{Colors.CYAN}🛡️  MINI-QUIZ LITERASI SIBER: ANALISIS TAUTAN QR CODE{Colors.RESET}")
@@ -440,7 +439,7 @@ def run_interactive_quiz(url: str, eval_result: dict) -> dict:
     print("-" * 70)
     print(f"{Colors.DIM}Jawablah 3 pertanyaan analisis berikut dengan 'Y' (Ya) atau 'T' (Tidak):{Colors.RESET}\n")
 
-    user_answers = {}
+    jawaban_user = {}
 
     # Pertanyaan 1
     print(f"{Colors.BOLD}[Soal 1/3 - Pengecekan Protokol (Bobot 30 Poin)]{Colors.RESET}")
@@ -448,7 +447,7 @@ def run_interactive_quiz(url: str, eval_result: dict) -> dict:
     while True:
         ans1 = input(f"{Colors.CYAN}Jawaban Anda [Y/T]: {Colors.RESET}").strip().upper()
         if ans1 in ["Y", "T", "YA", "TIDAK"]:
-            user_answers["q1"] = "Y" if ans1 in ["Y", "YA"] else "T"
+            jawaban_user["q1"] = "Y" if ans1 in ["Y", "YA"] else "T"
             break
         print(f"{Colors.RED}[!] Input tidak valid. Harap masukkan 'Y' (Ya) atau 'T' (Tidak).{Colors.RESET}")
 
@@ -458,7 +457,7 @@ def run_interactive_quiz(url: str, eval_result: dict) -> dict:
     while True:
         ans2 = input(f"{Colors.CYAN}Jawaban Anda [Y/T]: {Colors.RESET}").strip().upper()
         if ans2 in ["Y", "T", "YA", "TIDAK"]:
-            user_answers["q2"] = "Y" if ans2 in ["Y", "YA"] else "T"
+            jawaban_user["q2"] = "Y" if ans2 in ["Y", "YA"] else "T"
             break
         print(f"{Colors.RED}[!] Input tidak valid. Harap masukkan 'Y' (Ya) atau 'T' (Tidak).{Colors.RESET}")
 
@@ -468,12 +467,12 @@ def run_interactive_quiz(url: str, eval_result: dict) -> dict:
     while True:
         ans3 = input(f"{Colors.CYAN}Jawaban Anda [Y/T]: {Colors.RESET}").strip().upper()
         if ans3 in ["Y", "T", "YA", "TIDAK"]:
-            user_answers["q3"] = "Y" if ans3 in ["Y", "YA"] else "T"
+            jawaban_user["q3"] = "Y" if ans3 in ["Y", "YA"] else "T"
             break
         print(f"{Colors.RED}[!] Input tidak valid. Harap masukkan 'Y' (Ya) atau 'T' (Tidak).{Colors.RESET}")
 
     # Hitung hasil analisis pengguna
-    return evaluate_user_quiz(eval_result, user_answers)
+    return evaluate_user_quiz(data_url, jawaban_user)
 
 
 # ==============================================================================
